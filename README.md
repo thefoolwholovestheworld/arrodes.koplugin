@@ -6,6 +6,10 @@ Arrodes is a read-only Reddit client for [KOReader](https://github.com/koreader/
 
 ## Screenshots
 
+| Home |
+|:---:|
+| <img src="screenshots/home.jpg" width="250" alt="Home feed"> |
+
 | Subreddit | Post search | Subreddit search |
 |:---:|:---:|:---:|
 | <img src="screenshots/subreddit-koreader.jpg" width="250" alt="Posts of r/koreader"> | <img src="screenshots/search-posts.jpg" width="250" alt="Post search results"> | <img src="screenshots/search-subreddits.jpg" width="250" alt="Subreddit search results"> |
