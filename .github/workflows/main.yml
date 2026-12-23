@@ -1,0 +1,53 @@
+name: Import latest release
+
+# Runs when a release is published (v0.1, v0.2, ...).
+# Can also be started by hand: Actions tab > Run workflow.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to import (e.g. v0.1). Empty = latest."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          mkdir -p /tmp/release /tmp/extracted
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir /tmp/release
+          unzip -oq /tmp/release/*.zip -d /tmp/extracted
+
+      - name: Replace the plugin files
+        run: |
+          META=$(find /tmp/extracted -name _meta.lua -not -path '*/__MACOSX/*' | awk '{ print length, $0 }' | sort -n | head -1 | cut -d' ' -f2-)
+          if [ -z "$META" ]; then echo "Error: _meta.lua not found in the zip."; exit 1; fi
+          mkdir -p arrodes.koplugin
+          rsync -a --delete "$(dirname "$META")"/ ./arrodes.koplugin/
+
+      - name: Commit the changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Import release $TAG"
+          git push origin main
